@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FitNets — Netarwala Family</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: "DM Sans", "Helvetica Neue", sans-serif;
+  background: #fafaf9;
+  color: #111;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page { max-width: 1080px; margin: 0 auto; padding: 40px 28px 100px; }
+
+/* ── HEADER ── */
+.hdr { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:32px; }
+.hdr-left h1 { font-size:26px; font-weight:600; letter-spacing:-0.4px; color:#111; line-height:1.2; }
+.hdr-left h1 span { color:#16a34a; }
+.hdr-sub { margin-top:5px; font-size:15px; color:#999; font-weight:400; }
+
+/* ── VIEW TOGGLE ── */
+.view-toggle { display:flex; gap:6px; flex-wrap:wrap; }
+.vtbtn { padding:8px 18px; border-radius:8px; border:1px solid #e2e2e2; background:#fff; color:#555; font-size:14px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s; }
+.vtbtn.on { background:#111; color:#fff; border-color:#111; }
+.vtbtn:hover:not(.on) { border-color:#999; color:#111; }
+
+/* ── MEMBER PILLS ── */
+.member-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:32px; }
+.member-row-lbl { font-size:12px; color:#bbb; font-weight:500; text-transform:uppercase; letter-spacing:0.06em; margin-right:4px; white-space:nowrap; }
+.mpill { display:flex; align-items:center; gap:7px; padding:8px 16px; border-radius:24px; border:1.5px solid #e8e8e8; background:#fff; color:#333; font-size:15px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s; }
+.mpill:hover { border-color:#bbb; }
+.mpill.active { color:#fff; }
+.mpill-pct { font-size:12px; font-family:"DM Mono",monospace; background:rgba(0,0,0,0.10); padding:1px 6px; border-radius:4px; }
+.mpill.active .mpill-pct { background:rgba(255,255,255,0.25); color:rgba(255,255,255,0.9); }
+
+/* ── DAY TABS ── */
+.day-tabs { display:flex; gap:0; margin-bottom:24px; background:#f0efee; border-radius:10px; padding:3px; width:fit-content; }
+.dtab { padding:9px 24px; border-radius:8px; border:none; background:transparent; color:#888; font-size:15px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s; }
+.dtab.on { background:#fff; color:#111; box-shadow:0 1px 4px rgba(0,0,0,0.10); }
+
+/* ── TODAY CARD ── */
+.today-card { background:#fff; border:1px solid #ebebeb; border-radius:16px; padding:28px 32px; margin-bottom:24px; }
+.today-card-top { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:22px; }
+.today-date-label { font-size:13px; color:#bbb; font-weight:500; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:4px; }
+.today-quote { font-size:15px; color:#444; font-style:italic; line-height:1.65; max-width:580px; }
+.today-score { text-align:right; flex-shrink:0; }
+.today-score-num { font-size:42px; font-weight:600; font-family:"DM Mono",monospace; color:#16a34a; letter-spacing:-2px; line-height:1; }
+.today-score-lbl { font-size:12px; color:#bbb; text-transform:uppercase; letter-spacing:0.07em; margin-top:4px; }
+.checklist { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:8px; }
+.check-row { display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:10px; border:1px solid #f0f0f0; background:#fafaf9; transition:all 0.15s; cursor:pointer; }
+.check-row:hover { border-color:#ddd; background:#f5f5f4; }
+.check-row.done { background:#f0fdf4; border-color:#bbf7d0; }
+.check-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.check-name { flex:1; font-size:15px; font-weight:500; color:#333; }
+.check-tick { font-size:16px; color:#16a34a; opacity:0; transition:opacity 0.15s; }
+.check-row.done .check-tick { opacity:1; }
+.check-missed { font-size:12px; color:#ef4444; font-weight:500; }
+.check-you { font-size:11px; color:#bbb; font-weight:500; }
+
+/* ── YEAR GRID ── */
+.year-hint { font-size:13px; color:#bbb; margin-bottom:20px; }
+.year-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(76px,1fr)); gap:20px 10px; }
+.mo-label { font-size:11px; font-weight:600; color:#bbb; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:6px; }
+.day-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+.wd-lbl { font-size:8px; color:#ddd; text-align:center; font-weight:600; margin-bottom:1px; }
+.dc { aspect-ratio:1; border-radius:2px; border:1.5px solid transparent; transition:transform 0.1s; cursor:default; }
+.dc.clickable { cursor:pointer; }
+.dc.clickable:hover { transform:scale(1.5); z-index:2; position:relative; }
+.dc.today-cell { border-color:#111 !important; }
+.legend { margin-top:20px; display:flex; gap:14px; align-items:center; font-size:12px; color:#bbb; flex-wrap:wrap; }
+.leg-item { display:flex; gap:5px; align-items:center; }
+.leg-dot { width:10px; height:10px; border-radius:2px; }
+
+/* ── MEMBER CARDS ── */
+.member-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(270px,1fr)); gap:14px; }
+.mcard { background:#fff; border:1px solid #ebebeb; border-radius:14px; padding:22px 22px 18px; }
+.mcard-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+.mcard-name { font-size:17px; font-weight:600; color:#111; }
+.mcard-sub { font-size:13px; color:#bbb; margin-top:2px; }
+.mcard-pct { font-size:30px; font-weight:600; font-family:"DM Mono",monospace; letter-spacing:-1px; line-height:1; }
+.mcard-streak { font-size:12px; color:#f59e0b; font-weight:600; margin-top:3px; text-align:right; }
+.progress-bar { height:4px; background:#f0f0f0; border-radius:2px; margin-bottom:16px; }
+.progress-fill { height:100%; border-radius:2px; transition:width 0.5s; }
+.mini-grid { display:flex; gap:2px; flex-wrap:wrap; margin-bottom:16px; }
+.mini-cell { width:11px; height:11px; border-radius:2px; border:1.5px solid transparent; cursor:pointer; }
+.log-btn { width:100%; padding:11px 0; border-radius:8px; border:none; font-size:14px; font-weight:500; cursor:pointer; font-family:inherit; transition:all 0.15s; }
+
+/* ── LEADERBOARD TAB ── */
+.lb-section { margin-bottom:36px; }
+.lb-section-title { font-size:12px; font-weight:600; color:#bbb; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:14px; }
+
+/* stat tiles */
+.stat-tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px,1fr)); gap:10px; margin-bottom:36px; }
+.stat-tile { background:#fff; border:1px solid #ebebeb; border-radius:14px; padding:18px 18px 14px; }
+.stat-tile-val { font-size:30px; font-weight:600; font-family:"DM Mono",monospace; color:#16a34a; line-height:1; margin-bottom:4px; }
+.stat-tile-lbl { font-size:13px; color:#666; }
+.stat-tile-sub { font-size:11px; color:#bbb; margin-top:3px; }
+
+/* leaderboard list */
+.lb-list { display:flex; flex-direction:column; gap:8px; margin-bottom:36px; }
+.lb-row { display:flex; align-items:center; gap:14px; background:#fff; border:1px solid #ebebeb; border-radius:14px; padding:14px 18px; transition:all 0.15s; }
+.lb-row:first-child { border-color:#fde68a; background:#fffbeb; }
+.lb-rank { font-size:20px; width:30px; text-align:center; flex-shrink:0; }
+.lb-avatar { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; color:#fff; flex-shrink:0; }
+.lb-info { flex:1; }
+.lb-name { font-size:15px; font-weight:600; }
+.lb-detail { font-size:12px; color:#bbb; margin-top:2px; }
+.lb-right { text-align:right; }
+.lb-pct { font-size:22px; font-weight:600; font-family:"DM Mono",monospace; line-height:1; }
+.lb-bar-wrap { width:80px; height:3px; background:#f0f0f0; border-radius:2px; margin-top:6px; margin-left:auto; }
+.lb-bar { height:100%; border-radius:2px; }
+
+/* badges */
+.badges-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(130px,1fr)); gap:10px; }
+.badge { background:#fff; border:1px solid #ebebeb; border-radius:12px; padding:14px 12px; text-align:center; }
+.badge.earned { border-color:#bbf7d0; background:#f0fdf4; }
+.badge.locked { opacity:0.38; }
+.badge-icon { font-size:26px; margin-bottom:6px; }
+.badge-name { font-size:12px; font-weight:600; color:#111; }
+.badge-desc { font-size:11px; color:#bbb; margin-top:2px; line-height:1.4; }
+.badge-who { font-size:10px; color:#16a34a; font-weight:600; margin-top:4px; }
+
+/* day-of-week bars */
+.dow-bar-row { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+.dow-lbl { width:28px; font-size:12px; color:#888; font-weight:500; }
+.dow-track { flex:1; height:22px; background:#f0f0f0; border-radius:4px; overflow:hidden; }
+.dow-fill { height:100%; border-radius:4px; background:#16a34a; opacity:0.75; transition:width 0.6s; }
+.dow-pct { width:34px; text-align:right; font-size:12px; font-family:"DM Mono",monospace; color:#888; }
+
+/* ── SLACKER ── */
+.slacker { display:none; background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:14px 18px; font-size:14px; color:#dc2626; margin-bottom:20px; }
+
+/* ── TOOLTIP ── */
+#tip { position:fixed; background:#111; color:#fff; border-radius:10px; padding:10px 14px; font-size:13px; pointer-events:none; z-index:200; min-width:130px; box-shadow:0 6px 24px rgba(0,0,0,0.25); display:none; }
+.tip-date { font-weight:600; margin-bottom:5px; }
+.tip-row { display:flex; align-items:center; gap:6px; margin-bottom:2px; }
+.tip-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+
+/* ── BOTTOM PROMPT ── */
+#bp { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#111; color:#fff; border-radius:14px; padding:14px 22px; display:none; align-items:center; gap:14px; box-shadow:0 8px 32px rgba(0,0,0,0.18); font-size:15px; font-weight:500; z-index:50; white-space:nowrap; }
+#bp-yes { border:none; padding:8px 18px; border-radius:8px; font-family:inherit; font-weight:700; font-size:14px; color:#fff; cursor:pointer; }
+#bp-no { background:none; border:none; color:rgba(255,255,255,0.4); font-size:20px; cursor:pointer; padding:0 2px; line-height:1; }
+
+@media (max-width:600px) {
+  .page { padding:24px 16px 100px; }
+  .hdr-left h1 { font-size:22px; }
+  .today-card { padding:20px; }
+  .today-score-num { font-size:34px; }
+  .checklist { grid-template-columns:1fr 1fr; }
+  .year-grid { grid-template-columns:repeat(auto-fill, minmax(64px,1fr)); }
+  #bp { font-size:13px; padding:12px 16px; bottom:16px; }
+  .stat-tiles { grid-template-columns:1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-left">
+      <h1><span>FitNets</span> · Netarwala</h1>
+      <div class="hdr-sub" id="hdr-sub"></div>
+      <div id="sync-status" style="font-size:12px;color:#999;margin-top:3px;"></div>
+    </div>
+    <div class="view-toggle">
+      <button class="vtbtn on"  onclick="setView('today')">Today</button>
+      <button class="vtbtn"     onclick="setView('year')">Year</button>
+      <button class="vtbtn"     onclick="setView('members')">Members</button>
+      <button class="vtbtn"     onclick="setView('lb')">🏆 Leaderboard</button>
+    </div>
+  </div>
+
+  <!-- MEMBER PILLS (who are you?) -->
+  <div class="member-row">
+    <span class="member-row-lbl">I am:</span>
+    <div id="pills"></div>
+  </div>
+
+  <!-- ══ TODAY VIEW ══ -->
+  <div id="view-today">
+    <div class="day-tabs">
+      <button class="dtab on" id="dtab-today"     onclick="setDay('today')">Today</button>
+      <button class="dtab"    id="dtab-yesterday" onclick="setDay('yesterday')">Yesterday</button>
+    </div>
+    <div id="slacker" class="slacker"></div>
+    <div class="today-card">
+      <div class="today-card-top">
+        <div>
+          <div class="today-date-label" id="active-date-label"></div>
+          <div class="today-quote" id="active-quote"></div>
+        </div>
+        <div class="today-score">
+          <div class="today-score-num" id="score-num">0/7</div>
+          <div class="today-score-lbl" id="score-lbl">exercised</div>
+        </div>
+      </div>
+      <div class="checklist" id="checklist"></div>
+    </div>
+  </div>
+
+  <!-- ══ YEAR VIEW ══ -->
+  <div id="view-year" style="display:none">
+    <div class="year-hint" id="year-hint"></div>
+    <div class="year-grid" id="year-grid"></div>
+    <div class="legend" id="year-legend"></div>
+  </div>
+
+  <!-- ══ MEMBERS VIEW ══ -->
+  <div id="view-members" style="display:none">
+    <div class="member-cards" id="member-cards"></div>
+  </div>
+
+  <!-- ══ LEADERBOARD VIEW ══ -->
+  <div id="view-lb" style="display:none">
+
+    <!-- Key stats -->
+    <div class="lb-section-title">Family Stats</div>
+    <div class="stat-tiles" id="stat-tiles"></div>
+
+    <!-- Rankings -->
+    <div class="lb-section-title">Rankings — Year to Date</div>
+    <div class="lb-list" id="lb-list"></div>
+
+    <!-- Day of week -->
+    <div class="lb-section-title">Best Day of the Week</div>
+    <div id="dow-chart" style="margin-bottom:36px;background:#fff;border:1px solid #ebebeb;border-radius:14px;padding:20px 22px;"></div>
+
+    <!-- Badges -->
+    <div class="lb-section-title">Badges</div>
+    <div class="badges-grid" id="badges-grid"></div>
+
+  </div>
+
+</div><!-- /page -->
+
+<div id="tip"><div class="tip-date" id="tip-date"></div><div id="tip-body"></div></div>
+
+<div id="bp">
+  <span id="bp-text"></span>
+  <button id="bp-yes" onclick="markToday()">Yes! ✓</button>
+  <button id="bp-no"  onclick="document.getElementById('bp').style.display='none'">×</button>
+</div>
+
+<script>
+// ══ CONSTANTS ══════════════════════════════════
+const MEMBERS = ["Hoshang","Soonoo","Rehan","Aarish","Rishad","Noiki","Shaili"];
+const COLORS  = {Hoshang:"#2563eb",Soonoo:"#7c3aed",Rehan:"#16a34a",Aarish:"#dc2626",Rishad:"#d97706",Noiki:"#db2777",Shaili:"#0891b2"};
+const INITIALS= {Hoshang:"H",Soonoo:"So",Rehan:"Re",Aarish:"Aa",Rishad:"Ri",Noiki:"N",Shaili:"Sh"};
+const MONTHS  = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DAYS    = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const YEAR    = 2026;
+
+const BADGES_DEF = [
+  {id:"first",    icon:"🌱", name:"First Step",    desc:"Log your first day"},
+  {id:"week7",    icon:"7️⃣", name:"Week Warrior",  desc:"7-day streak"},
+  {id:"streak30", icon:"🔥", name:"On Fire",        desc:"30-day streak"},
+  {id:"half",     icon:"🌗", name:"Halfway There",  desc:"50% of days done"},
+  {id:"allweek",  icon:"⭐", name:"Perfect Week",   desc:"All 7 days in a week"},
+  {id:"dom",      icon:"👑", name:"Top of the Fam", desc:"Currently #1"},
+  {id:"comeback", icon:"🦅", name:"Comeback Kid",   desc:"Back after 5+ day gap"},
+  {id:"century",  icon:"💯", name:"Century",        desc:"100 days done"},
+  {id:"year",     icon:"🏆", name:"Year Champion",  desc:"Complete the full year"},
+];
+
+const QUOTES = [
+  "The only bad workout is the one that didn't happen.",
+  "Take care of your body. It's the only place you have to live. — Jim Rohn",
+  "A year from now you'll wish you had started today.",
+  "Your body can stand almost anything. It's your mind you have to convince.",
+  "The pain you feel today will be the strength you feel tomorrow.",
+  "Don't stop when you're tired. Stop when you're done.",
+  "Small daily improvements lead to stunning results over time.",
+  "Success isn't always about greatness. It's about consistency.",
+  "You don't have to be great to start, but you have to start to be great.",
+  "The hardest lift of all is lifting your butt off the couch.",
+  "Exercise is a celebration of what your body can do.",
+  "Motivation is what gets you started. Habit is what keeps you going.",
+  "You are one workout away from a good mood.",
+  "If it doesn't challenge you, it doesn't change you.",
+  "The body achieves what the mind believes.",
+  "Wake up with determination. Go to bed with satisfaction.",
+  "Your health is an investment, not an expense.",
+  "One day or day one — you decide.",
+  "Fall in love with the process and the results will come.",
+  "The only person you should try to be better than is who you were yesterday.",
+  "Discipline is choosing between what you want now and what you want most.",
+  "Commitment is what transforms a promise into reality.",
+  "Physical fitness is the first requisite of happiness. — Joseph Pilates",
+  "Move your body every day — even a little counts.",
+  "A little progress each day adds up to big results.",
+  "Movement is medicine.",
+  "Do something today that your future self will thank you for.",
+  "The only workout you'll regret is the one you didn't do.",
+  "Showing up is half the battle.",
+  "Your habits today determine your fitness tomorrow.",
+  "Fitness is not a destination, it's a way of life.",
+  "Slow progress is still progress.",
+  "You don't have to be perfect, just consistent.",
+  "Make health a habit, not a chore.",
+  "It's not about having time, it's about making time.",
+  "Exercise not because you hate your body, but because you love it.",
+  "Life is too short to live it unfit.",
+  "A strong body builds a strong mind.",
+  "The first wealth is health. — Ralph Waldo Emerson",
+  "Move more. Sit less. Smile always.",
+  "Your body is your most priceless possession. Take care of it.",
+  "Do more of what makes you strong.",
+  "Breathe deep. Move well. Live fully.",
+  "Success is the sum of small efforts repeated day in and day out.",
+  "You are stronger than you think.",
+  "Consistency beats intensity every single time.",
+  "If you don't make time for exercise, you'll have to make time for illness.",
+  "Rise up. Show up. Never give up.",
+  "Something is always better than nothing.",
+  "Show up for yourself the way you show up for others.",
+  "Move because you can, not because you have to.",
+  "Health is freedom.",
+  "Build the habit. Build the body. Build the life.",
+  "Keep going. Even when it's hard — especially when it's hard.",
+  "Every morning we are born again. What we do today matters most.",
+  "Exercise is the miracle cure we've always had.",
+  "You've got one life. Run with it.",
+  "Sweat, smile, repeat.",
+  "Day by day. Step by step. You're getting there.",
+  "Move it or lose it.",
+  "Every drop of sweat is an act of self-love.",
+  "Change happens at the edge of your comfort zone.",
+  "Go the extra mile. It's never crowded there.",
+  "A walk is still a workout. Don't discount your effort.",
+  "Be addicted to your own improvement.",
+  "Done is better than perfect.",
+  "Your comfort zone is beautiful, but nothing grows there.",
+  "Begin anywhere. Just begin.",
+  "Use your body while it's working perfectly.",
+  "Don't stop until you're proud.",
+  "The pain of discipline weighs ounces. The pain of regret weighs tons.",
+  "You don't stop moving because you grow old. You grow old because you stop moving.",
+  "Celebrate your body and what it can do.",
+  "Don't wait until you feel like it. Just start.",
+  "Fall seven times, stand up eight. — Japanese Proverb",
+  "Never a failure, always a lesson.",
+  "No matter how slow your progress, you're still ahead of everyone not trying.",
+  "Your body is capable of amazing things. Trust it.",
+  "Make your health a priority, not an afterthought.",
+  "If you're tired of starting over, stop giving up.",
+  "Energy flows where attention goes.",
+  "Strong is the new beautiful.",
+  "Health is a relationship between you and your body.",
+  "Stop waiting for someday. Move your body today.",
+  "Breathe in confidence. Breathe out doubt.",
+  "The most important step is the one you take today.",
+  "Even a 10-minute walk is better than no walk at all.",
+  "Train because you love yourself, not because you hate yourself.",
+  "Inch by inch, anything's a cinch.",
+  "Results happen over time. Work hard, stay consistent, be patient.",
+  "Your best is enough. Give it.",
+];
+
+// ══ SUPABASE ════════════════════════════════════
+const SB_URL = "https://muqkecdxkufgxqspqsam.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im11cWtlY2R4a3VmZ3hxc3Bxc2FtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMxNTk0MjYsImV4cCI6MjA4ODczNTQyNn0.AQv7VPl6Fv_Q1jprtl-tuUXQyO0ltAfwnTvsyIatuj8";
+
+async function sbFetch(path, opts={}) {
+  const res = await fetch(SB_URL+"/rest/v1/"+path, {
+    headers: { apikey: SB_KEY, Authorization: "Bearer "+SB_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+    ...opts
+  });
+  if(!res.ok) { const t=await res.text(); throw new Error(t); }
+  return res.status===204 ? null : res.json();
+}
+
+// ══ STATE ═══════════════════════════════════════
+let data = {};        // { "YYYY-MM-DD": { member: true } }
+let activeUser = null;
+let currentView = "today";
+let dayMode = "today";
+let syncing = false;
+
+const today = new Date();
+const TK = fk(today);
+const yesterday = new Date(today); yesterday.setDate(today.getDate()-1);
+const YK = fk(yesterday);
+
+// Load all rows from Supabase → build data object
+async function load() {
+  showStatus("Loading…");
+  try {
+    const rows = await sbFetch("fitness_logs?select=date,member,done&order=date.asc");
+    data = {};
+    rows.forEach(r => {
+      if(!data[r.date]) data[r.date] = {};
+      data[r.date][r.member] = r.done;
+    });
+    // cache locally as fallback
+    try { localStorage.setItem("fn26d", JSON.stringify(data)); } catch(e){}
+    showStatus("");
+  } catch(e) {
+    console.warn("Supabase load failed, using local cache", e);
+    try { const s=localStorage.getItem("fn26d"); if(s) data=JSON.parse(s); } catch(e2){}
+    showStatus("⚠️ Offline — showing cached data", true);
+  }
+}
+
+// Upsert a single row
+async function saveToggle(dateKey, member, done) {
+  try {
+    await sbFetch("fitness_logs", {
+      method: "POST",
+      headers: { apikey: SB_KEY, Authorization: "Bearer "+SB_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ date: dateKey, member, done })
+    });
+    // keep local cache in sync
+    try { localStorage.setItem("fn26d", JSON.stringify(data)); } catch(e){}
+    showStatus("✓ Saved", false, 1500);
+  } catch(e) {
+    console.error("Save failed", e);
+    showStatus("⚠️ Save failed — check connection", true, 3000);
+  }
+}
+
+function showStatus(msg, isErr=false, clearAfterMs=0) {
+  let el = document.getElementById("sync-status");
+  if(!el) return;
+  el.textContent = msg;
+  el.style.color = isErr ? "#dc2626" : "#999";
+  if(clearAfterMs) setTimeout(()=>{ el.textContent=""; }, clearAfterMs);
+}
+
+// ══ HELPERS ═════════════════════════════════════
+function fk(d) { return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+
+function allDays() {
+  const a=[];
+  for(let d=new Date(YEAR,0,1); d.getFullYear()===YEAR; d.setDate(d.getDate()+1)) a.push(new Date(d));
+  return a;
+}
+const ALL_DAYS = allDays();
+
+function quote() {
+  const idx = Math.floor((today - new Date(YEAR,0,1)) / 864e5);
+  return QUOTES[Math.max(0, Math.min(idx, QUOTES.length-1))];
+}
+
+function memberStats(m, days) {
+  const past = (days || ALL_DAYS).filter(d => d <= today);
+  const done = past.filter(d => data[fk(d)]?.[m]).length;
+  let streak=0, best=0, cur=0;
+  past.forEach(d => { if(data[fk(d)]?.[m]) cur++; else cur=0; best=Math.max(best,cur); });
+  cur=0;
+  for(let i=past.length-1;i>=0;i--) { if(data[fk(past[i])]?.[m]) cur++; else break; streak=cur; }
+  return { done, total:past.length, pct:past.length?Math.round(done/past.length*100):0, streak, best };
+}
+
+function dayCount(k) { return MEMBERS.filter(m => data[k]?.[m]).length; }
+
+function countColor(n) {
+  if(n===0) return "#ebebeb";
+  if(n<=2)  return "#bbf7d0";
+  if(n<=4)  return "#86efac";
+  if(n<=6)  return "#4ade80";
+  return "#16a34a";
+}
+
+// ══ TOGGLE ══════════════════════════════════════
+function toggle(dateKey, member) {
+  if(!member) return;
+  const d = new Date(dateKey+"T12:00:00");
+  if(d > today) return;
+  if(!data[dateKey]) data[dateKey]={};
+  const newVal = !data[dateKey][member];
+  data[dateKey][member] = newVal;
+  renderAll();                          // instant UI update
+  saveToggle(dateKey, member, newVal);  // async Supabase save
+}
+
+function markToday() { if(activeUser) toggle(TK, activeUser); }
+
+// ══ VIEW SWITCHING ═══════════════════════════════
+function setView(v) {
+  currentView = v;
+  ["today","year","members","lb"].forEach(vv =>
+    document.getElementById("view-"+vv).style.display = vv===v ? "block" : "none"
+  );
+  document.querySelectorAll(".vtbtn").forEach((b,i) =>
+    b.className = "vtbtn" + (["today","year","members","lb"][i]===v ? " on" : "")
+  );
+  renderAll();
+}
+
+function setDay(mode) {
+  dayMode = mode;
+  document.getElementById("dtab-today").className    = "dtab"+(mode==="today"?" on":"");
+  document.getElementById("dtab-yesterday").className = "dtab"+(mode==="yesterday"?" on":"");
+  renderToday();
+}
+
+// ══ PILLS ════════════════════════════════════════
+function renderPills() {
+  const c = document.getElementById("pills");
+  c.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+  c.innerHTML = "";
+  MEMBERS.forEach(m => {
+    const st = memberStats(m);
+    const isMe = activeUser===m;
+    const btn = document.createElement("button");
+    btn.className = "mpill"+(isMe?" active":"");
+    btn.style.borderColor = isMe ? COLORS[m] : "#e8e8e8";
+    if(isMe) btn.style.background = COLORS[m];
+    btn.innerHTML = m+`<span class="mpill-pct">${st.pct}%</span>`;
+    btn.onclick = () => {
+      activeUser = activeUser===m ? null : m;
+      renderAll();
+      showPrompt();
+    };
+    c.appendChild(btn);
+  });
+  document.getElementById("hdr-sub").textContent = activeUser
+    ? today.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})
+    : today.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+}
+
+// ══ TODAY ════════════════════════════════════════
+function renderToday() {
+  const activeKey = dayMode==="yesterday" ? YK : TK;
+  const activeDate = dayMode==="yesterday" ? yesterday : today;
+
+  document.getElementById("active-date-label").textContent =
+    dayMode==="yesterday" ? "Yesterday · Final Score" : "Today · "+activeDate.toLocaleDateString("en-US",{weekday:"long"});
+  document.getElementById("active-quote").textContent = '"'+quote()+'"';
+  document.getElementById("score-num").textContent = dayCount(activeKey)+"/7";
+  document.getElementById("score-lbl").textContent = dayMode==="yesterday" ? "exercised" : "exercised today";
+
+  // checklist
+  const cl = document.getElementById("checklist");
+  cl.innerHTML = "";
+  MEMBERS.forEach(m => {
+    const done = !!data[activeKey]?.[m];
+    const isMe = activeUser===m;
+    const row = document.createElement("div");
+    row.className = "check-row"+(done?" done":"");
+    row.innerHTML = `
+      <div class="check-dot" style="background:${COLORS[m]}"></div>
+      <div class="check-name">${m}${isMe?` <span class="check-you">(you)</span>`:""}</div>
+      ${dayMode==="yesterday" && !done
+        ? `<span class="check-missed">missed</span>`
+        : `<span class="check-tick">✓</span>`}
+    `;
+    if(isMe && dayMode==="today") row.onclick = () => toggle(TK, m);
+    else if(!isMe) row.onclick = () => { activeUser=m; renderAll(); showPrompt(); };
+    cl.appendChild(row);
+  });
+
+  // slacker
+  const sl = document.getElementById("slacker");
+  if(dayMode==="today") {
+    const slackers = MEMBERS.filter(m => {
+      const past = ALL_DAYS.filter(d => d < today);
+      let gap=0;
+      for(let i=past.length-1;i>=0;i--) { if(!data[fk(past[i])]?.[m]) gap++; else break; }
+      return gap>=3;
+    });
+    if(slackers.length>0) {
+      sl.style.display="block";
+      sl.textContent = "⚠️ "+slackers.join(", ")+(slackers.length>1?" haven't":" hasn't")+" exercised in 3+ days — come on!";
+    } else sl.style.display="none";
+  } else sl.style.display="none";
+}
+
+// ══ YEAR ═════════════════════════════════════════
+function renderYear() {
+  document.getElementById("year-hint").textContent = activeUser
+    ? "Tap your name above then click any past day to toggle ✓"
+    : "Select your name above to log days";
+
+  const grid = document.getElementById("year-grid");
+  grid.innerHTML = "";
+  for(let mo=0;mo<12;mo++) {
+    const days = ALL_DAYS.filter(d => d.getMonth()===mo);
+    const fw = (days[0].getDay()+6)%7;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = `<div class="mo-label">${MONTHS[mo]}</div>`;
+    const g = document.createElement("div"); g.className="day-grid";
+    ["M","T","W","T","F","S","S"].forEach(l => { const x=document.createElement("div"); x.className="wd-lbl"; x.textContent=l; g.appendChild(x); });
+    for(let i=0;i<fw;i++) { g.appendChild(document.createElement("div")); }
+    days.forEach(day => {
+      const k=fk(day), isPast=day<=today, isToday=k===TK, isFut=day>today;
+      const cell = document.createElement("div");
+      cell.className = "dc"+(isToday?" today-cell":"")+(isPast&&activeUser?" clickable":"");
+      cell.style.background = isFut?"#f5f5f5" : activeUser?(data[k]?.[activeUser]?COLORS[activeUser]:"#ebebeb"):countColor(dayCount(k));
+      if(isPast&&activeUser) cell.onclick=()=>toggle(k,activeUser);
+      cell.addEventListener("mouseenter",e=>{
+        const done=MEMBERS.filter(m=>data[k]?.[m]);
+        const tip=document.getElementById("tip"); tip.style.display="block";
+        tip.style.top=(e.clientY-115)+"px"; tip.style.left=(e.clientX-65)+"px";
+        document.getElementById("tip-date").textContent=day.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+        document.getElementById("tip-body").innerHTML=done.length===0
+          ?'<span style="color:#666">No one logged</span>'
+          :done.map(m=>`<div class="tip-row"><div class="tip-dot" style="background:${COLORS[m]}"></div>${m}</div>`).join("");
+      });
+      cell.addEventListener("mouseleave",()=>document.getElementById("tip").style.display="none");
+      g.appendChild(cell);
+    });
+    wrap.appendChild(g); grid.appendChild(wrap);
+  }
+
+  const leg = document.getElementById("year-legend");
+  if(!activeUser) {
+    leg.innerHTML = "Family: "+[["#ebebeb","0"],["#bbf7d0","1–2"],["#86efac","3–4"],["#4ade80","5–6"],["#16a34a","7"]].map(([c,l])=>
+      `<div class="leg-item"><div class="leg-dot" style="background:${c}"></div>${l}</div>`).join("");
+  } else {
+    leg.innerHTML = `<span style="color:${COLORS[activeUser]}">${activeUser}:</span>
+      <div class="leg-item"><div class="leg-dot" style="background:${COLORS[activeUser]}"></div>Done</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#ebebeb;border:1px solid #ddd"></div>Not logged</div>`;
+  }
+}
+
+// ══ MEMBERS ══════════════════════════════════════
+function renderMembers() {
+  const cards = document.getElementById("member-cards");
+  cards.innerHTML = "";
+  const past = ALL_DAYS.filter(d=>d<=today);
+  const last30 = past.slice(-30);
+  MEMBERS.forEach(m => {
+    const st=memberStats(m), col=COLORS[m], isMe=activeUser===m, todayDone=!!data[TK]?.[m];
+    let mini="";
+    last30.forEach(d => {
+      const k=fk(d), done=!!data[k]?.[m], isT=k===TK;
+      mini+=`<div class="mini-cell" style="background:${done?col:"#f0f0f0"};border-color:${isT?col:"transparent"}" title="${k}"></div>`;
+    });
+    const card=document.createElement("div"); card.className="mcard";
+    card.innerHTML=`
+      <div class="mcard-top">
+        <div>
+          <div class="mcard-name">${m}${isMe?' <span style="font-size:12px;color:#16a34a;font-weight:500">(you)</span>':''}</div>
+          <div class="mcard-sub">${st.done} of ${st.total} days</div>
+        </div>
+        <div>
+          <div class="mcard-pct" style="color:${col}">${st.pct}%</div>
+          ${st.streak>0?`<div class="mcard-streak">🔥 ${st.streak} day streak</div>`:""}
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${st.pct}%;background:${col}"></div></div>
+      <div style="font-size:11px;color:#ccc;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Last 30 days</div>
+      <div class="mini-grid">${mini}</div>
+      <button class="log-btn" style="background:${todayDone?col:"#f4f4f4"};color:${todayDone?"#fff":"#555"}">
+        ${todayDone?"✓ Done today!":isMe?"Mark today done":"Switch to "+m}
+      </button>
+    `;
+    card.querySelector(".log-btn").onclick = () => {
+      if(isMe) toggle(TK, m);
+      else { activeUser=m; renderAll(); showPrompt(); }
+    };
+    cards.appendChild(card);
+  });
+}
+
+// ══ LEADERBOARD ══════════════════════════════════
+function renderLB() {
+  const past = ALL_DAYS.filter(d=>d<=today);
+
+  // ── Stat tiles
+  const allStats = MEMBERS.map(m=>memberStats(m));
+  const totalDays = past.reduce((a,d)=>a+dayCount(fk(d)),0);
+  const famPct = past.length ? Math.round(totalDays/(past.length*MEMBERS.length)*100) : 0;
+  const topStreak = Math.max(...allStats.map(s=>s.best));
+  const topStreakWho = MEMBERS[allStats.indexOf(allStats.find(s=>s.best===topStreak))];
+  const onStreakNow = MEMBERS.filter((_,i)=>allStats[i].streak>0).length;
+
+  document.getElementById("stat-tiles").innerHTML = `
+    <div class="stat-tile"><div class="stat-tile-val">${famPct}%</div><div class="stat-tile-lbl">Family Rate</div><div class="stat-tile-sub">All of 2026</div></div>
+    <div class="stat-tile"><div class="stat-tile-val">${totalDays}</div><div class="stat-tile-lbl">Total Days Logged</div><div class="stat-tile-sub">Across all 7 members</div></div>
+    <div class="stat-tile"><div class="stat-tile-val">${topStreak}</div><div class="stat-tile-lbl">Best Streak</div><div class="stat-tile-sub">${topStreakWho}</div></div>
+    <div class="stat-tile"><div class="stat-tile-val">${onStreakNow}</div><div class="stat-tile-lbl">On Streak Now</div><div class="stat-tile-sub">of 7 members</div></div>
+    <div class="stat-tile"><div class="stat-tile-val">${past.length}</div><div class="stat-tile-lbl">Days Tracked</div><div class="stat-tile-sub">Since Jan 1</div></div>
+    <div class="stat-tile"><div class="stat-tile-val">${Math.round(totalDays/MEMBERS.length)}</div><div class="stat-tile-lbl">Avg Days / Person</div><div class="stat-tile-sub">Year to date</div></div>
+  `;
+
+  // ── Rankings
+  const sorted = [...MEMBERS].map(m=>({m,st:memberStats(m)})).sort((a,b)=>b.st.pct-a.st.pct);
+  const medals = ["🥇","🥈","🥉"];
+  document.getElementById("lb-list").innerHTML = sorted.map(({m,st},i)=>`
+    <div class="lb-row">
+      <div class="lb-rank">${medals[i]||i+1}</div>
+      <div class="lb-avatar" style="background:${COLORS[m]}">${INITIALS[m]}</div>
+      <div class="lb-info">
+        <div class="lb-name">${m}${activeUser===m?' <span style="font-size:11px;color:#16a34a">you</span>':""}</div>
+        <div class="lb-detail">${st.done} days · 🔥 ${st.streak} current streak · best ${st.best}</div>
+      </div>
+      <div class="lb-right">
+        <div class="lb-pct" style="color:${COLORS[m]}">${st.pct}%</div>
+        <div class="lb-bar-wrap"><div class="lb-bar" style="width:${st.pct}%;background:${COLORS[m]}"></div></div>
+      </div>
+    </div>
+  `).join("");
+
+  // ── Day of week
+  const dowData = DAYS.map((d,i)=>{
+    const days=past.filter(d2=>(d2.getDay()+6)%7===i);
+    const total=days.reduce((a,d2)=>a+dayCount(fk(d2)),0);
+    const pct=days.length?Math.round(total/(days.length*MEMBERS.length)*100):0;
+    return {d,pct};
+  });
+  const maxDow = Math.max(...dowData.map(x=>x.pct),1);
+  document.getElementById("dow-chart").innerHTML = dowData.map(({d,pct})=>`
+    <div class="dow-bar-row">
+      <div class="dow-lbl">${d}</div>
+      <div class="dow-track"><div class="dow-fill" style="width:${Math.round(pct/maxDow*100)}%"></div></div>
+      <div class="dow-pct">${pct}%</div>
+    </div>
+  `).join("");
+
+  // ── Badges
+  function checkBadges(m) {
+    const st=memberStats(m);
+    const earned=[];
+    if(st.done>=1) earned.push("first");
+    if(st.best>=7) earned.push("week7");
+    if(st.best>=30) earned.push("streak30");
+    if(st.pct>=50) earned.push("half");
+    if(st.done>=100) earned.push("century");
+    if(st.done>=365) earned.push("year");
+    // perfect week
+    for(let i=0;i<=past.length-7;i++){
+      const w=past.slice(i,i+7);
+      if(w.every(d=>data[fk(d)]?.[m])){earned.push("allweek");break;}
+    }
+    // currently #1
+    if(sorted[0].m===m) earned.push("dom");
+    // comeback: done after 5+ gap
+    let gap=0;
+    for(let i=0;i<past.length;i++){
+      const d=past[i];
+      if(data[fk(d)]?.[m]){ if(gap>=5){earned.push("comeback");break;} gap=0; }
+      else gap++;
+    }
+    return earned;
+  }
+
+  // Show all badges with who earned each
+  const bg = document.getElementById("badges-grid");
+  bg.innerHTML = "";
+  BADGES_DEF.forEach(b => {
+    const earners = MEMBERS.filter(m=>checkBadges(m).includes(b.id));
+    const myEarned = activeUser && earners.includes(activeUser);
+    const div=document.createElement("div");
+    div.className = "badge"+(earners.length>0?" earned":" locked");
+    div.innerHTML = `
+      <div class="badge-icon">${b.icon}</div>
+      <div class="badge-name">${b.name}</div>
+      <div class="badge-desc">${b.desc}</div>
+      ${earners.length>0?`<div class="badge-who">${earners.join(", ")}</div>`:""}
+    `;
+    bg.appendChild(div);
+  });
+}
+
+// ══ PROMPT ═══════════════════════════════════════
+function showPrompt() {
+  const bp=document.getElementById("bp");
+  if(activeUser && !data[TK]?.[activeUser]) {
+    bp.style.display="flex";
+    document.getElementById("bp-text").textContent="Did you exercise today, "+activeUser+"?";
+    document.getElementById("bp-yes").style.background=COLORS[activeUser];
+  } else bp.style.display="none";
+}
+
+// ══ RENDER ALL ════════════════════════════════════
+function renderAll() {
+  renderPills();
+  if(currentView==="today")   renderToday();
+  if(currentView==="year")    renderYear();
+  if(currentView==="members") renderMembers();
+  if(currentView==="lb")      renderLB();
+  showPrompt();
+}
+
+// ══ SEED (first-time demo data) ═══════════════════
+async function seed() {
+  const rows = [];
+  ALL_DAYS.filter(d=>d<today).forEach(d=>{
+    const k=fk(d);
+    MEMBERS.forEach(m=>{ if(Math.random()>.35) rows.push({date:k,member:m,done:true}); });
+  });
+  // batch insert in chunks of 500
+  for(let i=0;i<rows.length;i+=500) {
+    try {
+      await sbFetch("fitness_logs", {
+        method:"POST",
+        headers:{ apikey:SB_KEY, Authorization:"Bearer "+SB_KEY, "Content-Type":"application/json", Prefer:"resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify(rows.slice(i,i+500))
+      });
+    } catch(e) { console.warn("Seed chunk failed",e); }
+  }
+  await load();
+}
+
+// ══ INIT ══════════════════════════════════════════
+(async()=>{
+  await load();
+  if(Object.keys(data).length===0) await seed();
+  renderAll();
+  // Refresh from Supabase every 60s to pick up other family members' changes
+  setInterval(async()=>{
+    await load();
+    renderAll();
+  }, 60000);
+})();
+</script>
+</body>
+</html>
